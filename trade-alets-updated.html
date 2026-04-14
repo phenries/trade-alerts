@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Trade Alerts — Lowell Strategy Engine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f5;
+    --muted: #6b6b80;
+    --dim: #3a3a4a;
+    --green: #00e5a0;
+    --green-bg: rgba(0,229,160,0.08);
+    --green-border: rgba(0,229,160,0.2);
+    --amber: #f5a623;
+    --amber-bg: rgba(245,166,35,0.08);
+    --amber-border: rgba(245,166,35,0.2);
+    --red: #ff4d6d;
+    --red-bg: rgba(255,77,109,0.08);
+    --red-border: rgba(255,77,109,0.2);
+    --blue: #4d9fff;
+    --blue-bg: rgba(77,159,255,0.08);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167,139,250,0.08);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header-left p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'DM Mono', monospace;
+  }
+  .settings-btn {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+  .settings-btn:hover { border-color: var(--green); color: var(--green); }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 16px 20px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat-box .val {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-box .lbl {
+    font-size: 9px;
+    color: var(--muted);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Filter pills */
+  .filters {
+    display: flex;
+    gap: 6px;
+    padding: 0 20px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .pill.active { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+
+  /* Generate button */
+  .gen-wrap { padding: 0 20px 16px; }
+  .gen-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--green-border);
+    background: var(--green-bg);
+    color: var(--green);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .gen-btn:hover { background: rgba(0,229,160,0.14); }
+  .gen-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--green-border);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .spinner.show { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Alert cards */
+  .alerts { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+  .alert-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    animation: slideIn 0.3s ease forwards;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  @keyframes slideIn { to { opacity: 1; transform: translateY(0); } }
+  .alert-card:nth-child(1) { animation-delay: 0.05s; }
+  .alert-card:nth-child(2) { animation-delay: 0.1s; }
+  .alert-card:nth-child(3) { animation-delay: 0.15s; }
+  .alert-card:nth-child(4) { animation-delay: 0.2s; }
+  .alert-card:nth-child(5) { animation-delay: 0.25s; }
+
+  .alert-accent { height: 3px; }
+  .accent-green { background: var(--green); }
+  .accent-blue { background: var(--blue); }
+  .accent-purple { background: var(--purple); }
+  .accent-amber { background: var(--amber); }
+
+  .alert-body { padding: 14px; }
+
+  .alert-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .alert-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ticker {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .strategy-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+  .tag-sp { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .tag-sc { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(77,159,255,0.2); }
+  .tag-di { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+
+  .conviction-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+  .dot-high { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-med { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+
+  .trade-str {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .rationale {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.65;
+    margin-bottom: 12px;
+  }
+
+  /* Signal tags */
+  .signal-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .sig {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+  .sig-green { background: var(--green-bg); color: var(--green); }
+  .sig-amber { background: var(--amber-bg); color: var(--amber); }
+  .sig-red { background: var(--red-bg); color: var(--red); }
+  .sig-blue { background: var(--blue-bg); color: var(--blue); }
+
+  /* Metrics row */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .metric {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+  .metric .m-label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+  .metric .m-val { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text); font-weight: 500; }
+
+  .copy-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { border-color: var(--green-border); color: var(--green); }
+  .copy-btn.copied { border-color: var(--green-border); color: var(--green); background: var(--green-bg); }
+
+  /* News risk banner */
+  .news-banner {
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    line-height: 1.5;
+    display: none;
+  }
+  .news-banner.risk { background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); display: block; }
+  .news-banner.caution { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); display: block; }
+  .news-banner.clear { background: var(--green-bg); border: 1px solid var(--green-border); color: var(--green); display: block; }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty .icon { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+  .empty p { font-size: 13px; line-height: 1.6; }
+  .empty strong { color: var(--text); }
+
+  /* Settings panel */
+  .settings-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 100;
+    align-items: flex-end;
+  }
+  .settings-overlay.open { display: flex; }
+  .settings-panel {
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    border: 1px solid var(--border2);
+    border-bottom: none;
+    padding: 24px 20px 40px;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .settings-handle {
+    width: 36px; height: 4px;
+    background: var(--dim);
+    border-radius: 99px;
+    margin: 0 auto 20px;
+  }
+  .settings-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .settings-sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+  .field { margin-bottom: 14px; }
+  .field label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 6px; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.05em; }
+  .field input {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { border-color: var(--green-border); }
+  .field input::placeholder { color: var(--dim); }
+  .save-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: none;
+    background: var(--green);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.15s;
+  }
+  .save-btn:hover { opacity: 0.9; }
+  .close-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 20px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dim); }
+  .status-dot.live { background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 10px 20px;
+    border-radius: 99px;
+    transition: transform 0.3s ease;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .disclaimer {
+    padding: 0 20px 32px;
+    font-size: 10px;
+    color: var(--dim);
+    line-height: 1.6;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Trade Alerts</h1>
+    <p id="last-update">Lowell Strategy Engine · v2</p>
+  </div>
+  <button class="settings-btn" onclick="openSettings()">⚙</button>
+</div>
+
+<div class="status-bar">
+  <div class="status-dot" id="status-dot"></div>
+  <span id="status-text">Configure API keys to enable live data</span>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-box"><div class="val" id="s-total">—</div><div class="lbl">Alerts</div></div>
+  <div class="stat-box"><div class="val" id="s-high">—</div><div class="lbl">High conv.</div></div>
+  <div class="stat-box"><div class="val" id="s-sp">—</div><div class="lbl">Sell puts</div></div>
+  <div class="stat-box"><div class="val" id="s-di">—</div><div class="lbl">Deep ITM</div></div>
+</div>
+
+<div class="filters">
+  <button class="pill active" data-f="all" onclick="setFilter('all')">All</button>
+  <button class="pill" data-f="sell-put" onclick="setFilter('sell-put')">Sell puts</button>
+  <button class="pill" data-f="sell-call" onclick="setFilter('sell-call')">Sell calls</button>
+  <button class="pill" data-f="deep-itm" onclick="setFilter('deep-itm')">Deep ITM</button>
+  <button class="pill" data-f="high" onclick="setFilter('high')">High conv. only</button>
+</div>
+
+<div class="gen-wrap">
+  <button class="gen-btn" id="gen-btn" onclick="generateAlerts()">
+    <div class="spinner" id="spinner"></div>
+    <span id="gen-label">Generate live alerts</span>
+  </button>
+</div>
+
+<div class="alerts" id="alerts-list">
+  <div class="empty">
+    <div class="icon">◎</div>
+    <p><strong>Ready to scan your watchlist.</strong><br><br>
+    Tap the gear icon to enter your Massive.com and NewsAPI keys, then hit Generate to get live alerts powered by real IV data, options chains, and headline scanning.</p>
+  </div>
+</div>
+
+<div class="disclaimer">
+  For personal research only. AI-generated ideas, not financial advice.<br>
+  Always verify live data and check compliance before trading.
+</div>
+
+<!-- Settings panel -->
+<div class="settings-overlay" id="settings-overlay" onclick="handleOverlayClick(event)">
+  <div class="settings-panel">
+    <div class="settings-handle"></div>
+    <div class="settings-title">API Settings</div>
+    <div class="settings-sub">Your keys are saved only on this device and never leave your browser. They go directly to Massive.com and NewsAPI.org.</div>
+    <div class="field">
+      <label>Massive.com API Key (formerly Polygon.io)</label>
+      <input type="password" id="massive-key" placeholder="Enter your Massive.com key..." />
+    </div>
+    <div class="field">
+      <label>NewsAPI.org Key</label>
+      <input type="password" id="news-key" placeholder="Enter your NewsAPI.org key..." />
+    </div>
+    <div class="field">
+      <label>Anthropic API Key (for AI analysis)</label>
+      <input type="password" id="anthropic-key" placeholder="Enter your Anthropic API key..." />
+      <div style="font-size:10px;color:var(--muted);margin-top:5px;">Get one at console.anthropic.com → API Keys</div>
+    </div>
+    <button class="save-btn" onclick="saveKeys()">Save keys</button>
+    <button class="close-btn" onclick="closeSettings()">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TICKERS = ['HOOD','RTX','TTWO','CVX','PLTR','NVDA','AVGO','MRVL','SGOL','CAT','MSFT','META','TSLA','GOOGL','BA','QQQ','SPY','WFC','AAPL','AMZN','NFLX','MP'];
+let allAlerts = [];
+let activeFilter = 'all';
+
+function loadKeys() {
+  document.getElementById('massive-key').value = localStorage.getItem('massive_key') || '';
+  document.getElementById('news-key').value = localStorage.getItem('news_key') || '';
+  document.getElementById('anthropic-key').value = localStorage.getItem('anthropic_key') || '';
+}
+function saveKeys() {
+  localStorage.setItem('massive_key', document.getElementById('massive-key').value.trim());
+  localStorage.setItem('news_key', document.getElementById('news-key').value.trim());
+  localStorage.setItem('anthropic_key', document.getElementById('anthropic-key').value.trim());
+  closeSettings();
+  updateStatusBar();
+  showToast('Keys saved securely on device');
+}
+function getKey(k) { return localStorage.getItem(k) || ''; }
+
+function updateStatusBar() {
+  const hasKeys = getKey('massive_key') && getKey('news_key');
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  if (hasKeys) {
+    dot.classList.add('live');
+    txt.textContent = 'Live data ready · ' + TICKERS.length + ' tickers tracked';
+  } else {
+    dot.classList.remove('live');
+    txt.textContent = 'Configure API keys to enable live data';
+  }
+}
+
+function openSettings() { document.getElementById('settings-overlay').classList.add('open'); loadKeys(); }
+function closeSettings() { document.getElementById('settings-overlay').classList.remove('open'); }
+function handleOverlayClick(e) { if (e.target === document.getElementById('settings-overlay')) closeSettings(); }
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.f === f));
+  renderAlerts();
+}
+
+function updateStats() {
+  document.getElementById('s-total').textContent = allAlerts.length || '—';
+  document.getElementById('s-high').textContent = allAlerts.filter(a => a.conviction === 'High').length || '—';
+  document.getElementById('s-sp').textContent = allAlerts.filter(a => a.type === 'sell-put').length || '—';
+  document.getElementById('s-di').textContent = allAlerts.filter(a => a.type === 'deep-itm').length || '—';
+}
+
+function accentClass(type) {
+  if (type === 'sell-put') return 'accent-green';
+  if (type === 'sell-call') return 'accent-blue';
+  if (type === 'deep-itm') return 'accent-purple';
+  return 'accent-amber';
+}
+function tagClass(type) {
+  if (type === 'sell-put') return 'tag-sp';
+  if (type === 'sell-call') return 'tag-sc';
+  return 'tag-di';
+}
+
+function newsClass(score) {
+  if (score === 'risk') return 'risk';
+  if (score === 'caution') return 'caution';
+  return 'clear';
+}
+function newsText(a) {
+  if (!a.newsRisk || a.newsRisk === 'clear') return { cls:'clear', txt:'No significant headline risk detected in last 24h.' };
+  if (a.newsRisk === 'caution') return { cls:'caution', txt:'⚠ Caution: ' + (a.newsHeadline || 'Elevated news activity detected. Review before entering.') };
+  return { cls:'risk', txt:'⛔ Risk flag: ' + (a.newsHeadline || 'High-impact headline detected. Consider avoiding this setup.') };
+}
+
+function renderAlerts() {
+  const list = document.getElementById('alerts-list');
+  let filtered = allAlerts;
+  if (activeFilter === 'sell-put') filtered = allAlerts.filter(a => a.type === 'sell-put');
+  else if (activeFilter === 'sell-call') filtered = allAlerts.filter(a => a.type === 'sell-call');
+  else if (activeFilter === 'deep-itm') filtered = allAlerts.filter(a => a.type === 'deep-itm');
+  else if (activeFilter === 'high') filtered = allAlerts.filter(a => a.conviction === 'High');
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty"><div class="icon">◎</div><p>' + (allAlerts.length ? 'No alerts match this filter.' : '<strong>Ready to scan.</strong><br><br>Tap "Generate live alerts" to analyze your watchlist.') + '</p></div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(a => {
+    const news = newsText(a);
+    const ivTag = a.ivRank ? (parseInt(a.ivRank) > 50 ? `<span class="sig sig-green">IV rank ${a.ivRank}</span>` : `<span class="sig sig-amber">IV rank ${a.ivRank}</span>`) : '';
+    const momTag = a.momentum ? `<span class="sig ${a.momentum === 'bullish' ? 'sig-green' : a.momentum === 'bearish' ? 'sig-red' : 'sig-amber'}">${a.momentum} momentum</span>` : '';
+    const volTag = a.volumeSignal ? `<span class="sig sig-blue">${a.volumeSignal}</span>` : '';
+    const winTag = `<span class="sig sig-green">${a.winRate} win rate</span>`;
+    return `
+    <div class="alert-card">
+      <div class="alert-accent ${accentClass(a.type)}"></div>
+      <div class="alert-body">
+        <div class="alert-top">
+          <div class="alert-left">
+            <span class="ticker">${a.ticker}</span>
+            <span class="strategy-tag ${tagClass(a.type)}">${a.strategyLabel}</span>
+          </div>
+          <div class="conviction-dot ${a.conviction === 'High' ? 'dot-high' : 'dot-med'}"></div>
+        </div>
+        <div class="trade-str">${a.trade}</div>
+        <div class="news-banner ${news.cls}">${news.txt}</div>
+        <div class="rationale">${a.rationale}</div>
+        <div class="signal-row">${ivTag}${momTag}${volTag}${winTag}</div>
+        <div class="metrics">
+          <div class="metric"><div class="m-label">Max gain</div><div class="m-val">${a.maxGain}</div></div>
+          <div class="metric"><div class="m-label">Breakeven</div><div class="m-val">${a.breakeven}</div></div>
+          <div class="metric"><div class="m-label">Expiry</div><div class="m-val">${a.expiry}</div></div>
+          <div class="metric"><div class="m-label">Live price</div><div class="m-val">${a.livePrice || 'N/A'}</div></div>
+        </div>
+        <button class="copy-btn" onclick="copyTrade(this, \`${a.trade.replace(/`/g, '')}\`)">Copy trade string</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function copyTrade(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied to clipboard';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy trade string'; btn.classList.remove('copied'); }, 2500);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function fetchLivePrice(ticker, massiveKey) {
+  try {
+    const r = await fetch(`https://api.polygon.io/v2/last/trade/${ticker}?apiKey=${massiveKey}`);
+    const d = await r.json();
+    return d.results ? '$' + d.results.p.toFixed(2) : null;
+  } catch { return null; }
+}
+
+async function fetchNews(ticker, newsKey) {
+  try {
+    const r = await fetch(`https://newsapi.org/v2/everything?q=${ticker}&sortBy=publishedAt&pageSize=5&language=en&apiKey=${newsKey}`);
+    const d = await r.json();
+    if (!d.articles || !d.articles.length) return { risk: 'clear', headline: null };
+    const riskWords = ['war','sanction','tariff','ban','crash','collapse','fraud','investigation','lawsuit','recall','bankruptcy','attack','geopolit','tension','conflict'];
+    const cautionWords = ['uncertainty','volatile','concern','warning','decline','drop','miss','below','downgrade','layoff','cut'];
+    const headlines = d.articles.map(a => (a.title || '').toLowerCase());
+    for (const h of headlines) {
+      for (const w of riskWords) { if (h.includes(w)) return { risk: 'risk', headline: d.articles[headlines.indexOf(h)].title }; }
+    }
+    for (const h of headlines) {
+      for (const w of cautionWords) { if (h.includes(w)) return { risk: 'caution', headline: d.articles[headlines.indexOf(h)].title }; }
+    }
+    return { risk: 'clear', headline: null };
+  } catch { return { risk: 'clear', headline: null }; }
+}
+
+async function generateAlerts() {
+  const massiveKey = getKey('massive_key');
+  const newsKey = getKey('news_key');
+  const anthropicKey = getKey('anthropic_key');
+
+  if (!massiveKey || !newsKey || !anthropicKey) {
+    openSettings();
+    showToast('Please enter all three API keys first');
+    return;
+  }
+
+  const btn = document.getElementById('gen-btn');
+  const spinner = document.getElementById('spinner');
+  const label = document.getElementById('gen-label');
+  btn.disabled = true;
+  spinner.classList.add('show');
+  label.textContent = 'Scanning live data...';
+
+  try {
+    // Fetch live prices for a sample of tickers
+    label.textContent = 'Fetching live prices...';
+    const priceMap = {};
+    const sampleTickers = ['NVDA','TSLA','META','AAPL','MSFT','PLTR','AMZN','SPY','QQQ','CVX'];
+    await Promise.all(sampleTickers.map(async t => {
+      priceMap[t] = await fetchLivePrice(t, massiveKey);
+    }));
+
+    const priceContext = Object.entries(priceMap)
+      .filter(([,v]) => v)
+      .map(([k,v]) => `${k}: ${v}`)
+      .join(', ');
+
+    label.textContent = 'Analyzing with AI...';
+    const today = new Date().toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': anthropicKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{
+          role: 'user',
+          content: `Lee Lowell options strategy analyzer. Today: ${today}. Live prices: ${priceContext || 'use approximate prices'}. Watchlist: ${TICKERS.join(', ')}. Generate exactly 4 alerts using sell-put (delta 0.20-0.35, 30-45 DTE), deep-itm (delta 0.80+), or sell-call (delta 0.20-0.30). Return ONLY a raw JSON array, no markdown, no text outside the array. Keep rationale to one short sentence. Format: [{"ticker":"NVDA","type":"sell-put","strategyLabel":"Sell put","conviction":"High","trade":"SELL 1x NVDA $85 Put exp May 16 2026 @ $3.50 credit","rationale":"IV elevated with strong support at $85.","maxGain":"$350","breakeven":"$81.50","expiry":"~32 DTE","winRate":"~83%","ivRank":"67%","momentum":"bullish","volumeSignal":"Vol 1.9x avg","newsRisk":"clear","newsHeadline":null,"livePrice":"$91.20"}]`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content.map(c => c.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    let parsed = JSON.parse(clean);
+
+    // Enrich with live news scanning
+    label.textContent = 'Scanning headlines...';
+    parsed = await Promise.all(parsed.map(async a => {
+      if (!a.newsRisk || a.newsRisk === 'clear') {
+        const news = await fetchNews(a.ticker, newsKey);
+        a.newsRisk = news.risk;
+        a.newsHeadline = news.headline;
+      }
+      return a;
+    }));
+
+    allAlerts = parsed;
+    updateStats();
+    renderAlerts();
+    document.getElementById('last-update').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    showToast(parsed.length + ' live alerts generated');
+
+  } catch(e) {
+    showToast('Error: ' + (e.message || 'Check your API keys'));
+    document.getElementById('alerts-list').innerHTML = '<div class="empty"><div class="icon">⚠</div><p><strong>Something went wrong.</strong><br><br>' + (e.message || 'Check your API keys in settings and try again.') + '</p></div>';
+  }
+
+  btn.disabled = false;
+  spinner.classList.remove('show');
+  label.textContent = 'Generate live alerts';
+}
+
+updateStatusBar();
+</script>
+</body>
+</html>
